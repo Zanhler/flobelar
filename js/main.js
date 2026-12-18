@@ -16,24 +16,58 @@
   if (reduced) hv.removeAttribute('autoplay'); else hv.play().catch(() => {});
 
   /* ---------- topo ---------- */
-  const top = $('#top'), burger = $('#burger'), nav = $('#nav');
+  const top = $('#top');
   let lastY = 0;
   const onScroll = () => {
     const y = scrollY;
     top.classList.toggle('is-solid', y > 60);
-    top.classList.toggle('is-hidden', y > 620 && y > lastY && !nav.classList.contains('is-open'));
+    top.classList.toggle('is-hidden', y > 620 && y > lastY);
     lastY = y;
   };
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+  /* ---------- celular: barra de atalhos + menu em gaveta ---------- */
+  const tick = () => { try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} };
+  const sheet = $('#sheet'), dockMenu = $('#dockMenu');
+  let menuOn = false;
   const menu = (open) => {
-    nav.classList.toggle('is-open', open); top.classList.toggle('menu-open', open);
-    burger.setAttribute('aria-expanded', open);
+    menuOn = open;
+    body.classList.toggle('menu-on', open);
+    dockMenu.setAttribute('aria-expanded', open);
+    dockMenu.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
+    sheet.inert = !open; sheet.style.transition = ''; sheet.style.transform = '';
+    if (open) sheet.scrollTop = 0;
     body.style.overflow = open ? 'hidden' : '';
-      };
-  burger.addEventListener('click', () => menu(!nav.classList.contains('is-open')));
-  $$('a', nav).forEach(a => a.addEventListener('click', () => menu(false)));
-  addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('is-open')) menu(false); });
-  const links = $$('.nav a[href^="#"]');
+  };
+  sheet.inert = true;
+  dockMenu.addEventListener('click', () => { tick(); menu(!menuOn); });
+  $('#scrim').addEventListener('click', () => menu(false));
+  $$('a', sheet).forEach(a => a.addEventListener('click', () => menu(false)));
+  $$('#dock a').forEach(a => a.addEventListener('click', () => menuOn && menu(false)));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && menuOn) menu(false); });
+  // a gaveta fecha ao ser arrastada para baixo
+  let sy = null, sdy = 0;
+  sheet.addEventListener('touchstart', e => { sy = sheet.scrollTop <= 0 ? e.touches[0].clientY : null; sdy = 0; }, { passive: true });
+  sheet.addEventListener('touchmove', e => {
+    if (sy === null) return;
+    sdy = e.touches[0].clientY - sy;
+    if (sdy > 0) { sheet.style.transition = 'none'; sheet.style.transform = `translateY(${sdy}px)`; }
+  }, { passive: true });
+  sheet.addEventListener('touchend', () => { sheet.style.transition = ''; if (sdy > 70) menu(false); else sheet.style.transform = ''; sy = null; sdy = 0; });
+  // com o teclado aberto a barra sai da frente dos campos
+  addEventListener('focusin', e => { if (e.target.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea')) body.classList.add('kb'); });
+  addEventListener('focusout', () => body.classList.remove('kb'));
+  // deslizar o dedo para os lados: dir = 1 (próximo) ou -1 (anterior)
+  const swipe = (node, fn) => {
+    let x0 = null, y0 = 0;
+    node.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    node.addEventListener('touchend', e => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) fn(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  };
+  const links = $$('.nav a[href^="#"], .dock a[href^="#"]');
   const spy = new IntersectionObserver(es => es.forEach(e => {
     if (e.isIntersecting) links.forEach(a => a.classList.toggle('is-cur', a.getAttribute('href') === '#' + e.target.id));
   }), { rootMargin: '-45% 0px -50% 0px' });
@@ -165,8 +199,10 @@
 
   const pills = $('#planPills'), card = $('#planCard'), img = $('#planImg'), thumbs = $('#planThumbs');
   REG.forEach(r => { const p = document.createElement('button'); p.textContent = r.lbl; p.dataset.r = r.id; p.setAttribute('role', 'tab'); pills.append(p); });
+  let shown = '';
   const swapImg = src => {
-    if (img.getAttribute('src') === src) return;
+    if (shown === src) return;
+    shown = src;
     img.classList.add('is-swap');
     setTimeout(() => { img.onload = () => img.classList.remove('is-swap'); img.src = src; if (img.complete) img.classList.remove('is-swap'); }, 220);
     $$('button', thumbs).forEach(b => b.classList.toggle('is-on', b.dataset.src === src));
@@ -192,10 +228,15 @@
     const pb = $(`[data-r="${r.id}"]`, pills); if (pb && pills.offsetParent) pills.scrollTo({ left: pb.offsetLeft - 16, behavior: 'smooth' });
   };
   thumbs.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; auto = false; clearTimeout(autoT); swapImg(b.dataset.src); });
+  swipe($('.plan__ph'), dir => {
+    const a = REG[cur].img; if (a.length < 2) return;
+    auto = false; clearTimeout(autoT);
+    swapImg(a[(a.indexOf(shown) + dir + a.length) % a.length]);
+  });
   REG.forEach(r => { const i = new Image(); i.src = r.img[0]; });
   const idx = id => REG.findIndex(r => r.id === id);
   $$('.rg', svg).forEach(g => {
-    g.addEventListener('click', () => setRoom(idx(g.dataset.r), true));
+    g.addEventListener('click', () => { tick(); setRoom(idx(g.dataset.r), true); });
     g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setRoom(idx(g.dataset.r), true); } });
     if (fine) g.addEventListener('mouseenter', () => setRoom(idx(g.dataset.r), true));
   });
@@ -209,6 +250,23 @@
   const cmp = $('#cmp'), range = $('#cmpRange');
   const setP = v => cmp.style.setProperty('--p', v + '%');
   range.addEventListener('input', () => { setP(range.value); cmp.dataset.touched = 1; });
+  // arrasto direto na foto: no toque só o movimento horizontal mexe na linha, o vertical continua rolando a página
+  let drag = false, lock = false, px = 0, py = 0;
+  const cmpMove = e => {
+    const r = cmp.getBoundingClientRect(), v = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100));
+    range.value = v; setP(v); cmp.dataset.touched = 1;
+  };
+  cmp.addEventListener('pointerdown', e => {
+    drag = true; lock = e.pointerType === 'mouse'; px = e.clientX; py = e.clientY;
+    try { cmp.setPointerCapture(e.pointerId); } catch (x) {}
+    if (lock) cmpMove(e);
+  });
+  cmp.addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (!lock) { const dx = Math.abs(e.clientX - px), dy = Math.abs(e.clientY - py); if (dy > 8 && dy > dx) { drag = false; return; } if (dx < 8 || dx <= dy) return; lock = true; }
+    cmpMove(e);
+  });
+  ['pointerup', 'pointercancel'].forEach(t => cmp.addEventListener(t, () => (drag = false)));
   window.flobCmp = (v) => { range.value = v; setP(v); };
 
   /* ---------- vídeos nos celulares: só um toca por vez ---------- */
@@ -226,8 +284,23 @@
     if (sound !== undefined) { vids[k].muted = !sound; phones[k].classList.toggle('is-sound', sound); if (sound) { vids[k].currentTime = 0; vids[k].play().catch(() => {}); } }
   };
   new IntersectionObserver(([e]) => { inView = e.isIntersecting; setPhone(act); }, { threshold: .3 }).observe($('.phones'));
+  // celular: os vídeos viram uma fila para deslizar; toca o que estiver no centro
+  const row = $('.phones'), strip = matchMedia('(max-width: 600px)').matches;
+  const centre = (k, smooth) => row.scrollTo({ left: phones[k].offsetLeft - (row.clientWidth - phones[k].offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
+  if (strip) {
+    centre(1); addEventListener('load', () => centre(1));
+    let st;
+    row.addEventListener('scroll', () => {
+      clearTimeout(st);
+      st = setTimeout(() => {
+        const c = row.scrollLeft + row.clientWidth / 2; let best = 0, bd = 1e9;
+        phones.forEach((p, j) => { const d = Math.abs(p.offsetLeft + p.offsetWidth / 2 - c); if (d < bd) { bd = d; best = j; } });
+        if (best !== act) setPhone(best);
+      }, 110);
+    }, { passive: true });
+  }
   phones.forEach((p, k) => {
-    $('.phone__frame', p).addEventListener('click', () => setPhone(k, k !== act || vids[k].muted));
+    $('.phone__frame', p).addEventListener('click', () => { setPhone(k, k !== act || vids[k].muted); if (strip) centre(k, true); });
     if (fine && !reduced) {
       p.addEventListener('mouseenter', () => { if (k !== act) setPhone(k); });
       p.addEventListener('mousemove', e => {
@@ -252,6 +325,7 @@
   }
   $('#tqPrev').addEventListener('click', () => goTq(tc - 1));
   $('#tqNext').addEventListener('click', () => goTq(tc + 1));
+  swipe($('#tq'), dir => goTq(tc + dir));
   new IntersectionObserver(([e]) => { tIn = e.isIntersecting; goTq(tc); }, { threshold: .3 }).observe($('#tq'));
 
   /* ---------- orçamento → WhatsApp ---------- */
@@ -261,6 +335,9 @@
     qs.forEach((s, k) => s.classList.toggle('is-on', k === n));
     side.forEach((li, k) => { li.classList.toggle('is-on', k === n); li.classList.toggle('is-done', k < n); });
     if (n === 1 && fine) setTimeout(() => form.nome.focus({ preventScroll: true }), 100);
+    // no celular as etapas têm alturas diferentes: volta o começo do formulário para a tela
+    const y = form.getBoundingClientRect().top;
+    if (!fine && (y < 70 || y > innerHeight * .55)) scrollBy({ top: y - 84, behavior: 'smooth' });
   };
   $('#qNext').addEventListener('click', () => {
     if (!$$('input[name="q"]:checked', form).length) { err1.textContent = 'Escolha pelo menos um ambiente.'; return; }
@@ -295,7 +372,7 @@
   });
 
   /* ---------- aberto agora (horário de Maceió) ---------- */
-  const status = $('#status');
+  const status = $('#status'), topSt = $('#topSt');
   const H = { 0: null, 1: [540, 1020], 2: [540, 1020], 3: [540, 1020], 4: [540, 1020], 5: [540, 1020], 6: null };
   const fmt = m => `${Math.floor(m / 60)}h`;
   const upd = () => {
@@ -308,8 +385,8 @@
     if (open) txt = `Aberto agora · fecha às ${fmt(h[1])}`;
     else if (h && m < h[0]) txt = `Fechado · abre hoje às ${fmt(h[0])}`;
     else { let n = (d + 1) % 7, k = 1; while (!H[n]) { n = (n + 1) % 7; k++; } txt = `Fechado · abre ${k === 1 ? 'amanhã' : ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][n]} às ${fmt(H[n][0])}`; }
-    status.classList.toggle('is-open', !!open); status.classList.toggle('is-closed', !open);
-    $('span', status).textContent = txt;
+    $$('.status').forEach(s => { s.classList.toggle('is-open', !!open); s.classList.toggle('is-closed', !open); $('span', s).textContent = txt; });
+    topSt.classList.toggle('is-open', !!open); $('b', topSt).textContent = open ? 'Aberto agora' : 'Fechado agora';
     $$('#hours li').forEach(li => li.classList.toggle('is-today', li.dataset.d.split(',').map(Number).includes(d)));
   };
   upd(); setInterval(upd, 60000);

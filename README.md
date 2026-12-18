@@ -18,6 +18,9 @@ Abertura de ~3 s (anel e monograma F se desenham, nome sobe, portas de armário 
 
 Na v2 saíram o acordeão de acabamentos e o carrossel de projetos (repetiam as fotos da planta; o carrossel clonado deixava até 15 vídeos tocando juntos), a rolagem suave do Lenis (dava sensação de atraso), os cartões empilhados com filtro na rolagem, os desfoques de fundo e o brilho animado do título. Cada foto agora aparece uma vez só, com no máximo 1200 px. A v1 está guardada em `raw/_*_v1.*`.
 
+## Celular (18/12/2026)
+Até 900 px o site ganha uma barra de atalhos fixa embaixo (Ambientes, Vídeos, Orçamento em destaque, WhatsApp, Menu) no lugar do hambúrguer e do botão flutuante; o Menu abre uma gaveta com as seções, horário ao vivo, ligar, rota e Instagram (fecha arrastando para baixo). A planta volta a aparecer e é tocável, com a foto trocando por gesto de deslizar. O antes e depois é arrastado direto na foto (só o movimento horizontal mexe na linha; o vertical rola a página). Os vídeos viram uma fila para deslizar e toca o que está no centro. Depoimentos trocam deslizando. Campos do orçamento em 16 px para o iPhone não dar zoom, e a barra some quando o teclado abre.
+
 ## Pendências
 - Logo oficial em vetor/alta resolução (a atual foi redesenhada a partir da arte).
 - Foto da fachada/showroom da Av. Gov. Osman Loureiro, se existir (hoje o contato usa uma foto de montagem).

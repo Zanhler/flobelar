@@ -19,13 +19,13 @@
   };
 
   /* ---------- entrada da capa ---------- */
-  const calm = '.hero__cta .btn, .top .brand, .top .nav a, .top .burger';
+  const calm = '.hero__cta .btn, .top .brand, .top .nav a, .top__st';
   gsap.set(calm, { transition: 'none' });
   const heroTl = gsap.timeline({ paused: true, defaults: { ease: 'expo.out' },
     onComplete: () => gsap.set(calm, { clearProps: 'transition,transform' }) });
   heroTl
     .from('.hero__bg', { scale: 1.15, duration: 2.2, ease: 'power3.out' }, 0)
-    .from('.top .brand, .top .nav a, .top .burger', { autoAlpha: 0, y: -14, duration: .8, stagger: .04 }, .2)
+    .from('.top .brand, .top .nav a, .top__st', { autoAlpha: 0, y: -14, duration: .8, stagger: .04 }, .2)
     .from('.hero__tag', { autoAlpha: 0, y: 16, duration: 1 }, .25)
     .from('.hero__h .ln > span', { yPercent: 112, duration: 1.2, stagger: .12 }, .3)
     .from('.hero__lead', { autoAlpha: 0, y: 20, duration: .9 }, .6)
